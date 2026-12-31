@@ -6,10 +6,11 @@ A first-person casino set in Las Vegas in 1966. Play solo or join a Party with u
 
 ## Getting started
 
-1. Sign in to GitHub with an account that has access to this private repository.
-2. Download `Casino-Royale-Windows-x64.zip` from the release assets. The automatic source archives contain repository files only.
-3. Extract the entire ZIP. Keep the `Films` folder beside `Casino Royale.exe`.
-4. Launch `Casino Royale.exe` on 64-bit Windows. Look for the red and cream CR chip icon.
+Anyone can download the game or [Godot source ZIP](https://github.com/cerberya/Casino-Royale/archive/refs/heads/main.zip) without signing in.
+
+1. Download `Casino-Royale-Windows-x64.zip` from the release assets. The automatic source archives contain repository files only.
+2. Extract the entire ZIP. Keep the `Films` folder beside `Casino Royale.exe`.
+3. Launch `Casino Royale.exe` on 64-bit Windows. Look for the red and cream CR chip icon.
 
 Single-player works offline. Online Party sessions and streamed films need internet access. Cinema playback uses Microsoft Edge WebView2. For Party mode, everyone should use the same build.
 
