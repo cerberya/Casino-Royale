@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Record player · Blender and Tripo</title>
+<style>
+:root{--paper:#f6f4ee;--ink:#172d2a;--accent:#ac4826;--rule:#c7c4ba;--shade:#555d59;--cut:50%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Segoe UI",sans-serif}
+main{width:min(93%,1600px);margin:auto;padding:clamp(20px,4vh,65px) 0}
+header,nav,footer,.heading,.switch,.names,.stat,.controls,.tag{display:flex;align-items:center;gap:14px}
+header,nav,footer,.names,.stat,.controls{justify-content:space-between}
+header{padding-bottom:clamp(15px,3vh,38px);border-bottom:1px solid var(--rule)}
+.tag,.id,.num{font:600 12px/1.4 Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
+h1,h2{font:normal clamp(37px,3.6vw,64px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:.1em 0 0}
+h2{font:600 18px/1.2 "Segoe UI",sans-serif;letter-spacing:0;margin:0}
+.record{width:clamp(54px,5vw,80px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff8e6 0 3%,#c65028 4% 22%,transparent 23%),repeating-radial-gradient(circle,#183631 0 3px,#425652 3.5px 4px);border:3px solid var(--ink);margin-right:4px}
+.switch{gap:1px;border:1px solid var(--rule);padding:3px;border-radius:8px}
+button{font:600 14px "Segoe UI",sans-serif;border:0;background:transparent;color:var(--shade);padding:10px 16px;border-radius:5px;cursor:pointer}
+button:hover{background:#e4e4da}
+button:focus-visible,input:focus-visible{outline:3px solid #e77948;outline-offset:1px}
+button[aria-pressed=true]{color:white;background:var(--ink)}
+nav{margin:15px 0;gap:0}
+.angles{display:flex;gap:4px}
+.angles button{padding:8px 13px}
+.angles button[aria-pressed=true]{color:var(--accent);background:#edded3}
+.scale{font-size:13px;color:var(--shade)}
+.names,.stage,.stats{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.25vw,28px)}
+.heading{gap:12px}
+.id{display:grid;place-items:center;padding:3px 7px;color:var(--paper);background:var(--ink);border-radius:3px}
+.heading:nth-child(2) .id{background:var(--accent)}
+.heading small{margin-left:auto;color:var(--shade);font-size:13px}
+.stage{position:relative;margin:12px 0;--zoom:1;--px:50%;--py:50%}
+.frame{min-width:0;overflow:hidden;border-radius:6px;position:relative;touch-action:pan-y;cursor:zoom-in;user-select:none;background:#dad8d3}
+img{display:block;width:100%;height:100%;pointer-events:none;transform:scale(var(--zoom));transform-origin:var(--px) var(--py)}
+.stage.zoomed .frame{cursor:zoom-out;touch-action:none}
+.wipe{display:block;width:min(100%,max(620px,85vh));margin:12px auto}
+.wipe .frame{cursor:ew-resize}
+.wipe #left{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0);z-index:1}
+#divider,#split{display:none}
+.wipe #divider{display:block;position:absolute;inset:0 auto 0 var(--cut);transform:translateX(-50%);background:white;width:2px;box-shadow:0 0 4px #0005;z-index:2;pointer-events:none}
+#divider:after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:24px Georgia;background:var(--ink);border:2px solid white;color:white;border-radius:100%;width:39px;height:39px;text-align:center;line-height:36px}
+.wipe #split{display:block;position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;z-index:3;cursor:ew-resize;touch-action:none}
+.wipe:focus-within #divider:after{background:var(--accent)}
+.stat{padding:2px 0 14px;flex-wrap:wrap;gap:6px;font-size:14px;color:var(--shade)}
+.stat b{font-weight:600;color:var(--ink)}
+footer{justify-content:center;border-top:1px solid var(--rule);padding:17px 0;font-size:14px;color:var(--shade)}
+@media(max-width:800px){main{width:94%}header,nav{flex-direction:column;align-items:start;gap:12px}
+h2{font-size:16px}.heading{flex-wrap:wrap;gap:5px}.heading small{margin:0;width:100%}
+.angles{width:100%;justify-content:space-between;gap:0}.angles button{padding:7px 8px;font-size:13px}
+.scale{font-size:12px}.stat{font-size:12px;flex-direction:column;align-items:start}footer{font-size:13px}.frame{border-radius:3px}}
+@media(min-width:801px){
+  main{width:min(93%,max(1050px,163vh),1600px);padding:2.4vh 0 0}
+  header{padding-bottom:1.8vh}nav{margin:1.6vh 0}
+  h1{font-size:clamp(38px,5.7vh,60px)}
+  .record{width:clamp(52px,7.5vh,72px)}
+  .wipe,main:has(.wipe) .names,main:has(.wipe) .stats{width:min(100%,max(620px,81vh));margin-inline:auto}
+  main:has(.wipe) .stats{gap:26px}
+  main:has(.wipe) .heading small{display:none}
+  main:has(.wipe) .names .heading:last-child{justify-content:end}
+  main:has(.wipe) .stat{font-size:13px}
+  footer{padding:12px 0}
+}
+</style>
+<main>
+<header><div class="heading"><div class="record" aria-hidden="true"></div>
+<div><div class="tag">Royale &nbsp; / &nbsp; 1966 Hi-Fi</div><h1>Record player</h1></div></div>
+<div class="switch" role="group" aria-label="Comparison mode">
+<button id="both" aria-pressed="true">Side by side</button><button id="slide" aria-pressed="false">Slider</button></div>
+</header>
+<nav aria-label="Camera angle">
+<div class="angles">
+<button data-view="" aria-pressed="true">Three-quarter</button>
+<button data-view="_top" aria-pressed="false">Top</button>
+<button data-view="_front" aria-pressed="false">Front</button>
+<button data-view="_back" aria-pressed="false">Rear</button>
+</div>
+<div class="scale">Both models shown at 458 mm wide with matching light and camera settings</div>
+</nav>
+<div class="names">
+<div class="heading"><span class="id">A</span><h2>Blender</h2><small>Modeled by component</small></div>
+<div class="heading"><span class="id">B</span><h2>Tripo H3.5</h2><small>Generated from text</small></div>
+</div>
+<div class="stage" id="stage">
+<div class="frame" id="left"><img src="Blender.png" alt="Blender record player"></div>
+<div class="frame" id="right"><img src="Tripo.png" alt="Tripo record player"></div>
+<div id="divider"></div>
+<input type="range" id="split" aria-label="Portion showing Blender" value="50" min="0" max="100">
+</div>
+<div class="stats">
+<div class="stat"><b>68,775 triangles</b><span>210 meshes</span><span>135 mm high</span></div>
+<div class="stat"><b>76,402 triangles</b><span>1 mesh</span><span>231 mm high</span></div>
+</div>
+<footer><span id="hint">Click either view to magnify the same detail on both models.</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),slider=$('#split'),hint=$('#hint')
+let zoom=false
+function setZoom(value){
+  zoom=value
+  stage.style.setProperty('--zoom',value?2.3:1)
+  stage.classList.toggle('zoomed',value)
+  hint.textContent=value?'Move across either image to inspect details. Click to zoom out.':'Click either view to magnify the same detail on both models.'
+}
+function mode(wipe){
+  setZoom(false)
+  stage.classList.toggle('wipe',wipe)
+  $('#both').setAttribute('aria-pressed',!wipe)
+  $('#slide').setAttribute('aria-pressed',wipe)
+  if(wipe)hint.textContent='Drag the divider or use the arrow keys. Blender is on the left and Tripo is on the right.'
+}
+$('#both').onclick=()=>mode(false)
+$('#slide').onclick=()=>mode(true)
+slider.oninput=()=>stage.style.setProperty('--cut',slider.value+'%')
+const buttons=document.querySelectorAll('[data-view]')
+buttons.forEach(b=>b.onclick=()=>{
+  if(zoom)setZoom(false)
+  buttons.forEach(k=>k.setAttribute('aria-pressed',k===b))
+  $('#left img').src='Blender'+b.dataset.view+'.png'
+  $('#right img').src='Tripo'+b.dataset.view+'.png'
+})
+for(const pic of document.querySelectorAll('.frame')){
+  function position(e){
+    const r=pic.getBoundingClientRect()
+    stage.style.setProperty('--px',100*(e.clientX-r.x)/r.width+'%')
+    stage.style.setProperty('--py',100*(e.clientY-r.y)/r.height+'%')
+  }
+  pic.onclick=e=>{if(!stage.classList.contains('wipe')){position(e);setZoom(!zoom)}}
+  pic.onpointermove=e=>{if(zoom)position(e)}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')mode(false)})
+</script>
+</html>

@@ -1,0 +1,21 @@
+Built-in imagegen • one_sheets.png
+Create one game texture atlas, landscape 5:3 aspect. An EXACT grid of 5 equal columns and 2 equal rows completely filling the image, ten upright vintage movie poster prints touching at the edges, NO space between, NO outer border. Straight-on flat graphic art. Mid-century screenprinted art-house cinema festival series in beautifully tactile bold woodcut and paper cutouts. Restrained saturated ink colors, visible ink grain and halftones, striking and different graphic symbols, beautiful bold custom vintage type, LARGE exact film title on each, only text should be these titles, inset 10 percent inside each cell. No actors, portraits, characters, faces or credits.
+Top row from left to right:
+1. "CHARADE" swirling orange and fuchsia spirals, Eiffel Tower and a key.
+2. "NIGHT OF THE LIVING DEAD" eerie black cemetery hill, red sky and white moon, distressed font.
+3. "METROPOLIS" sharp gold skyscraper city and electric beams, elegant angular deco lettering on navy.
+4. "HIS GIRL FRIDAY" midcentury black rotary telephone and curling newspaper on yellow and coral.
+5. "NOSFERATU" eerie dark gothic castle spires and bats on blue-green with ochre moon.
+Bottom row from left to right:
+1. "ALL QUIET ON THE WESTERN FRONT" steel helmet hanging on barbed wire over orange poppy field.
+2. "HOUSE ON HAUNTED HILL" crooked black mansion with lightning on purple, green windows.
+3. "THE GENERAL" huge approaching steam locomotive, smoke, turquoise, cream and rust.
+4. "THE LAST MAN ON EARTH" a desolate crumbling city with deep crimson eclipsed sun and empty road, black and blood orange.
+5. "CARNIVAL OF SOULS" ghostly white carousel horse and a luminous Ferris wheel reflecting in water on dark teal.
+All panels MUST be identical size and neatly aligned in five columns, two rows. Rich colors, stunning vintage illustration design.
+
+Built-in imagegen • silent_pair.png
+One landscape game texture atlas aspect ratio 4:3 made of TWO upright flat poster prints, exactly touching down the middle, each covers precisely 50% width and 100% height, no gaps, outer margins, frames, border or shadows. A stunning pair of original midcentury art-house cinema festival screenprints on warm paper, highly legible individually hand-drawn vintage title lettering, printed halftone, ragged textured ink, graphic and dramatic. Distinct, limited color palette for each poster. 
+LEFT HALF: exact film title "THE CABINET OF DR. CALIGARI" in huge angular expressionist cream lettering against dark navy and teal. A jagged German expressionist village of twisting crooked buildings, stairs and zigzag streets leading into an open coffin-shaped glowing citrus yellow cabinet with twisting sinister shadows against an enormous jade moon. 
+RIGHT HALF: exact film title "THE PHANTOM OF THE OPERA" in elegant flowing cream and antique gold ornate Art Nouveau lettering on rich burgundy. A grand luminous crystal chandelier falling above tiers of gilded opera boxes, sweeping red velvet theater curtains, music manuscript and a single rose. Use the chandelier as the main image. 
+Show only architecture and objects, no people, faces, characters or masks. No credits or other text. Full-bleed illustration. All lettering stays inside its respective half with 7% safe inset.

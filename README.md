@@ -27,3 +27,15 @@ Single-player works offline. Online Party sessions and streamed films need inter
 To ride together, call the elevator with **E** and wait for everyone to step inside. Aim at a floor button and press **E**. Everyone inside travels together.
 
 [Changelog](CHANGELOG.md) · [Development roadmap](TODO.md)
+
+## Run from source
+
+Clone the main branch or [download its source ZIP](https://github.com/cerberya/Casino-Royale/archive/refs/heads/main.zip). Extract the ZIP before opening the project. The earlier Windows release tags predate the source import.
+
+1. Import `project.godot` in Godot 4.6.3 and let the editor finish importing the assets.
+2. Press **F5** to run the game. The main scene builds the rooms at runtime.
+3. To build for Windows, install the matching Godot export templates and export the **Windows Desktop** preset to `release/Casino Royale.exe`. For local film playback, copy the Films folder from the Windows release alongside the executable.
+
+The project includes runtime models, textures, audio, shaders and the cinema helper. The optional art generation scripts need additional inputs, including the original Artemis and player models, which are omitted from Git. You can run and export the game without regenerating the art.
+
+See the [game guide](GAME_GUIDE.md) for controls and tests, and the [relay guide](relay/README.md) for multiplayer hosting.

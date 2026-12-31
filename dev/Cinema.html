@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+html,body,#player{margin:0;width:100%;height:100%;border:none;background:#0e0b10;color:#f6dca1;overflow:hidden}
+body{font:24px Georgia;text-align:center;line-height:540px}
+</style>
+<div id="player">Connecting to YouTube…</div>
+<script>
+"use strict";
+const port=window.chrome.webview;
+let player, ready=false, id="", active="", error=0, blocked=false;
+let time=0, play=false, volume=30, force=true, lastSeek=0, previous=null;
+function state(){
+  if(!ready || !active) return;
+  const s=player.getPlayerState() ?? -1;
+  const data=player.getVideoData?.() || {};
+  const title=data.video_id===active ? String(data.title||"").slice(0,160) : "";
+  port.postMessage({id:active, title, state:s, at:player.getCurrentTime()||0,
+    length:player.getDuration()||0, error, blocked});
+}
+function apply(){
+  if(!ready || !id) return;
+  player.setVolume(volume);
+  if(active!==id){
+    active=id; error=0; blocked=false;
+    const source={videoId:id,startSeconds:time};
+    if(play) player.loadVideoById(source);
+    else player.cueVideoById(source);
+    force=false; previous=play; lastSeek=performance.now();
+    return;
+  }
+  if(error) return;
+  const s=player.getPlayerState();
+  const diff=Math.abs(player.getCurrentTime()-time);
+  if(force || (s===1 && diff>1.6 && performance.now()-lastSeek>4500)){
+    player.seekTo(time,true);
+    lastSeek=performance.now();
+  }
+  if(previous!==play || force || (!blocked && play && s===2) || (!play && s===1)){
+    if(play) player.playVideo(); else player.pauseVideo();
+    blocked=false;
+  }
+  previous=play; force=false;
+}
+port.addEventListener("message",({data})=>{
+  const a=data.split(" ");
+  if(a[0]==="V"){
+    volume=+a[1];
+    if(ready)player.setVolume(volume);
+    return;
+  }
+  if(a[0]!=="S" || !/^[\w-]{11}$/.test(a[1])) return;
+  id=a[1]; time=+a[2]; play=a[3]==="1"; volume=+a[4]; force=a[5]==="1";
+  apply();
+});
+function onYouTubeIframeAPIReady(){
+  player=new YT.Player("player",{width:960,height:540,
+    playerVars:{origin:location.origin,playsinline:1,controls:1,fs:0,rel:0},
+    events:{
+      onReady(){ready=true;apply();},
+      onStateChange(e){
+        if(e.data===1) blocked=false;
+        if(e.data===5 && !play){player.seekTo(time,true);player.pauseVideo();}
+        state();
+      },
+      onAutoplayBlocked(){blocked=true;state();},
+      onError(e){error=e.data;state();}
+    }
+  });
+}
+setInterval(state,500);
+setTimeout(()=>{if(!ready) port.postMessage({error:-2});},20000);
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="port.postMessage({error:-2})"></script>

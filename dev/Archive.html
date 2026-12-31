@@ -1,0 +1,324 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<style>
+body{margin:0;background:#09060a;color:#ffdc93;text-align:center;font:24px Georgia}
+video{display:block;width:960px;height:540px;object-fit:contain}
+#card{position:absolute;inset:0;display:grid;place-content:center;background:radial-gradient(#311520,#09060a);letter-spacing:.14em}
+#card[hidden]{display:none}
+video::cue{font:24px Georgia;color:#fff;background:#000d}
+small{font:14px Arial;letter-spacing:.32em;color:#fff4dd;margin-top:15px}
+</style>
+<video id="film" playsinline></video>
+<div id="card">ROYALE CINEMA<small>THREADING PRINT</small></div>
+<script>
+"use strict";
+const port=window.chrome.webview;
+const film=document.querySelector("video"),card=document.querySelector("#card");
+const library=[
+ "e/ef/Charade_(Stanley_Donen,_1963).webm",
+ "2/24/Night_of_the_Living_Dead_(1968).webm",
+ "https://archive.org/download/metropolis-1927-english-titles/Metropolis-1927-EnglishTitles.mp4",
+ "f/fb/His_Girl_Friday_(1940).webm",
+ "7/78/Nosferatu_(1922).webm",
+ "5/55/All_Quiet_on_the_Western_Front_(1930,_sound_version).webm",
+ null,
+ "e/ee/The_General_(1926).webm",
+ "9/9d/The_Last_Man_on_Earth_(1964)_by_Ubaldo_Ragona_and_Sidney_Salkow.webm",
+ null,
+ "b/ba/Das_Cabinet_des_Dr._Caligari.webm",
+ "c/c4/The_Phantom_of_the_Opera_(1925).webm"
+];
+let hasCaptions=false,showCaptions=true;
+let active="",playing=false,time=0,correction=0,blocked=false,failed=false;
+let media,buffer,parts=[],cursor=-1,busy=false,waiting=true;
+// A matching numbered track in Films replaces the print's audio. The picture
+// is the master clock, including while the network is buffering or seeking.
+const companion="LOCAL_AUDIO";
+let trackPlayer=null;
+let context,lowpass,meter,cutoff=20000;
+const waveform=new Float32Array(512);
+function mix(element){
+ if(!context){
+  context=new AudioContext();
+  lowpass=context.createBiquadFilter();
+  lowpass.type="lowpass";
+  lowpass.frequency.value=cutoff;
+  lowpass.Q.value=-3;
+  meter=context.createAnalyser();
+  meter.fftSize=512;
+  lowpass.connect(meter).connect(context.destination);
+ }
+ // If the browser requires a click, leave the ordinary volume path available.
+ context.resume().then(()=>{
+  if(context.state==="running")context.createMediaElementSource(element).connect(lowpass);
+ }).catch(()=>{});
+}
+function levels(volume,hz){
+ film.volume=Number(volume)/100;
+ if(trackPlayer)trackPlayer.volume=film.volume;
+ cutoff=Number(hz)||20000;
+ if(lowpass)lowpass.frequency.setTargetAtTime(cutoff,context.currentTime,.04);
+}
+function follow(){
+ if(!trackPlayer||trackPlayer.error)return;
+ if((dialogue&&!inDialogue(film.currentTime))||!playing||waiting||failed||film.paused||film.ended||film.seeking||film.readyState<3){
+  trackPlayer.pause();return;
+ }
+ if(!trackPlayer.readyState||film.currentTime>=trackPlayer.duration)return;
+ if(Math.abs(trackPlayer.currentTime-film.currentTime)>.15)trackPlayer.currentTime=film.currentTime;
+ if(trackPlayer.paused&&!blocked)trackPlayer.play().catch(e=>{if(e.name==="NotAllowedError"){blocked=true;report()}});
+}
+function attach(audio){
+ trackPlayer=audio;
+ mix(audio);
+ film.muted=true;
+ trackPlayer.onerror=()=>{film.muted=false;report()};
+ for(const e of ["pause","ended","seeking","seeked","playing","waiting"])film.addEventListener(e,follow);
+ setInterval(follow,150);
+}
+if(companion.startsWith("https://")){
+ const audio=new Audio();
+ audio.crossOrigin="anonymous";
+ audio.src=companion;
+ attach(audio);
+}
+// Only whole, documented dialogue/effects segments from the exact Commons cuts.
+// All boundaries are seconds and exclude music. See FilmArchive.md for cue logs.
+const scenes={
+ "e/ef/Charade_(Stanley_Donen,_1963).webm":{
+  duration:"PT1H53M22.0S",first:4017,repeat:1698,tail:2040,ranges:[[32,56],[688,768],[1200,1332]]
+ },
+ "9/9d/The_Last_Man_on_Earth_(1964)_by_Ubaldo_Ragona_and_Sidney_Salkow.webm":{
+  duration:"PT1H27M3.2S",repeat:1303,tail:3239,
+  ranges:[[2108,2176],[2196,2256],[3884,3908],[3960,4032],[4092,4200],[4284,4408]]
+ },
+ "f/fb/His_Girl_Friday_(1940).webm":{
+  duration:"PT1H31M57.5S",repeat:1377,tail:1520,
+  ranges:[[68,2548],[2560,3828],[3840,5020],[5036,5444]]
+ },
+ "2/24/Night_of_the_Living_Dead_(1968).webm":{
+  duration:"PT1H35M52.8S",repeat:1436,tail:837,
+  ranges:[[1284,1304],[3376,3412],[3892,3920],[5368,5400],[5424,5436]]
+ }
+};
+let dialogueRanges=[],dialogue=false,dialogueError=false;
+if(companion.endsWith(".intro.ogg")){
+ dialogue=true;
+ dialogueRanges=companion.endsWith("/07.intro.ogg")?[[16,76]]:[[12,88]];
+}
+function inDialogue(sec){
+ return dialogueRanges.some(([from,to])=>sec>=from&&sec<to);
+}
+async function sceneAudio(xml,dir,edition){
+ const template=xml.querySelector('AdaptationSet[contentType="audio"] Representation[id="0"][codecs="opus"] SegmentTemplate');
+ const timeline=template&&[...template.querySelectorAll("S")];
+ if(xml.documentElement.getAttribute("mediaPresentationDuration")!==edition.duration||
+    !template||template.getAttribute("timescale")!=="1000"||template.getAttribute("startNumber")!=="1"||
+    timeline.length!==3||timeline[0].getAttribute("t")!=="0"||timeline[0].getAttribute("d")!==String(edition.first||4001)||
+    timeline[1].getAttribute("d")!=="4000"||timeline[1].getAttribute("r")!==String(edition.repeat)||
+    timeline[2].getAttribute("d")!==String(edition.tail)||
+    timeline.slice(1).some(s=>s.hasAttribute("t"))||timeline[0].hasAttribute("r")||timeline[2].hasAttribute("r"))throw new Error("Dialogue edition changed");
+ dialogueRanges=edition.ranges;
+ const src=new MediaSource();
+ const audio=new Audio();
+ attach(audio);
+ audio.volume=film.volume;
+ audio.src=URL.createObjectURL(src);
+ await new Promise(resolve=>src.addEventListener("sourceopen",resolve,{once:true}));
+ const out=src.addSourceBuffer('audio/webm; codecs="opus"');
+ await append(await (await get(dir+"init-0.3x1080p.vp9.webm")).arrayBuffer(),out);
+ src.duration=((edition.first||4001)+4000*(edition.repeat+1)+edition.tail)/1000;
+ const loaded=new Set();
+ let pending=false,retryAt=0;
+ async function fill(){
+  if(failed||pending||out.updating||audio.error||performance.now()<retryAt)return;
+  const now=film.currentTime;
+  const first=Math.floor(now/4);
+  let i=first;
+  while(i<=first+4 && (loaded.has(i)||!inDialogue(i*4)))i++;
+  if(i>first+4)return;
+  pending=true;
+  try{
+   // Restrict requests themselves. Do not retrieve an entire soundtrack.
+   if(!dialogueRanges.some(([from,to])=>4*i>=from&&4*(i+1)<=to))return;
+   if(out.buffered.length&&out.buffered.start(0)<now-80){
+    const cutoff=first-12;
+    out.remove(0,cutoff*4);
+    for(const n of loaded)if(n<=cutoff)loaded.delete(n);
+    return;
+   }
+   const file="chunk-0-"+String(i+1).padStart(5,"0")+".3x1080p.vp9.webm";
+   const data=await (await get(dir+file)).arrayBuffer();
+   await append(data,out);
+   loaded.add(i);
+   dialogueError=false;
+   follow();
+  }catch(e){dialogueError=true;retryAt=performance.now()+2500}
+  finally{pending=false}
+ }
+ film.addEventListener("seeking",fill);
+ setInterval(fill,180);
+ fill();
+}
+function problem(error=-3){
+ if(!failed)port.postMessage({error});
+ failed=true;
+}
+function report(){
+ if(!active||failed)return;
+ const state=film.ended?0:film.readyState<2||waiting&&playing?3:film.paused?2:1;
+ const audio=trackPlayer&&!trackPlayer.error?trackPlayer:film;
+ const sound=audio.webkitAudioDecodedByteCount>0&&(!dialogue||inDialogue(film.currentTime));
+ if(meter)meter.getFloatTimeDomainData(waveform);
+ const peak=meter?Math.max(...waveform):0;
+ port.postMessage({ranges:dialogueRanges,peak,cutoff:lowpass?.frequency.value,filtered:context?.state==="running",sound,dialogue,dialogueError:dialogue&&(dialogueError||!!trackPlayer?.error),volume:audio.volume,audioTime:audio.currentTime,audioError:!!trackPlayer?.error,id:active,state,hasCaptions,showCaptions,at:film.currentTime||0,length:isFinite(film.duration)?film.duration:0,blocked});
+}
+function run(){
+ if(playing) film.play().catch(e=>{if(e.name==="NotAllowedError"){blocked=true;report()}});
+ else film.pause();
+}
+film.onclick=()=>{blocked=false;run();follow()};
+film.onplaying=()=>{waiting=false;card.hidden=true;report()};
+film.onloadeddata=()=>{card.hidden=true;report()};
+film.onwaiting=()=>{waiting=true;report()};
+film.onended=report;
+film.onerror=()=>problem();
+setInterval(report,500);
+async function get(url){
+ for(let attempt=0;attempt<4;attempt++){
+  const res=await fetch(url,{credentials:"omit",signal:AbortSignal.timeout(18000)});
+  if(res.ok)return res;
+  if(res.status!==429 && res.status<500)break;
+  await new Promise(resolve=>setTimeout(resolve,1000*Math.max(3*(attempt+1),Number(res.headers.get("retry-after"))||0)));
+ }
+ throw new Error("Print unavailable");
+}
+function append(data,target=buffer){
+ return new Promise((done,reject)=>{
+  target.addEventListener("updateend",done,{once:true});
+  target.onerror=reject;
+  target.appendBuffer(data);
+ });
+}
+// Append only the selected picture stream. Seeking uses the manifest's timeline.
+async function pump(){
+ if(!buffer||busy||failed||buffer.updating||media.readyState==="closed")return;
+ busy=true;
+ try {
+  let target=film.currentTime;
+  for(let i=0;i<buffer.buffered.length;i++){
+   if(buffer.buffered.start(i)<=target+.09 && target<buffer.buffered.end(i))target=buffer.buffered.end(i);
+  }
+  if(target-film.currentTime>16)return;
+  let index=parts.findIndex(p=>p.end>target+.1);
+  if(index===-1){
+   if(media.readyState==="open")media.endOfStream();
+   return;
+  }
+  if(index===cursor)return;
+  if(film.currentTime>55 && buffer.buffered.length && buffer.buffered.start(0)<film.currentTime-50){
+   buffer.remove(0,film.currentTime-35);
+   return;
+  }
+  const bytes=await (await get(parts[index].url)).arrayBuffer();
+  await append(bytes);
+  cursor=index;
+ }catch(e){console.error(e);problem()}
+ finally{busy=false}
+}
+async function stream(path){
+ const [a,b,name]=path.split("/");
+ const file=encodeURIComponent(name).replaceAll("(","%28").replaceAll(")","%29");
+ const dir="https://upload.wikimedia.org/wikipedia/commons/transcoded/"+a+"/"+b+"/"+file+"/";
+ const xml=new DOMParser().parseFromString(await (await get(dir+file+".3x1080p.vp9.mpd")).text(),"application/xml");
+ if(!trackPlayer&&scenes[path]){
+  dialogue=true;
+  sceneAudio(xml,dir,scenes[path]).catch(()=>{dialogueError=true});
+ }
+ const reps=[...xml.querySelectorAll('AdaptationSet[contentType="video"] Representation[mimeType="video/webm"]')];
+ const rep=reps.find(v=>Number(v.getAttribute("height"))>=350)||reps.at(-1);
+ const st=rep.querySelector("SegmentTemplate"),id=rep.getAttribute("id");
+ const scale=Number(st.getAttribute("timescale"))||1;
+ let n=Number(st.getAttribute("startNumber"))||1,t=0;
+ function link(key){
+  const leaf=st.getAttribute(key).replace("$RepresentationID$",id).replace("$Number%05d$",String(n).padStart(5,"0"));
+  if(!/^(?:init|chunk)-[\w.-]+\.webm$/.test(leaf))throw new Error("Unknown segment");
+  return dir+leaf;
+ }
+ for(const s of st.querySelectorAll("S")){
+  if(s.hasAttribute("t"))t=Number(s.getAttribute("t"));
+  for(let j=0;j<=Number(s.getAttribute("r"));j++){
+   t+=Number(s.getAttribute("d"));
+   parts.push({end:t/scale,url:link("media")});n++;
+  }
+ }
+ media=new MediaSource();
+ film.src=URL.createObjectURL(media);
+ await new Promise(resolve=>media.addEventListener("sourceopen",resolve,{once:true}));
+ busy=true;
+ buffer=media.addSourceBuffer('video/webm; codecs="vp9"');
+ await append(await (await get(link("initialization"))).arrayBuffer());
+ media.duration=parts.at(-1).end;
+ film.currentTime=time;
+ busy=false;
+ setInterval(pump,300);
+ pump();run();
+}
+// Use an English text track if the same Commons edition provides one.
+async function captions(path){
+ const file=path.split("/").pop();
+ const url="https://commons.wikimedia.org/w/api.php?action=timedtext&title="+encodeURIComponent("File:"+file)+"&lang=en&trackformat=vtt&origin=*";
+ const vtt=await (await get(url)).text();
+ if(!vtt.trimStart().startsWith("WEBVTT"))return;
+ installTrack(URL.createObjectURL(new Blob([vtt],{type:"text/vtt"})));
+}
+function installTrack(url){
+ const track=document.createElement("track");
+ track.kind="subtitles";track.srclang="en";track.label="English";track.default=true;
+ track.src=url;
+ track.onload=()=>{hasCaptions=track.track.cues.length>0;report()};
+ film.appendChild(track);track.track.mode="showing";
+}
+async function load(){
+ const number=active.slice(-2);
+ const local="LOCAL_PRINT";
+ if(local.startsWith("https://")){
+  film.crossOrigin="anonymous";
+  mix(film);
+  film.src=local;
+  const sidecar="LOCAL_TEXT";
+  if(sidecar.startsWith("https://")){
+   get(sidecar).then(r=>r.blob()).then(b=>installTrack(URL.createObjectURL(b))).catch(()=>{});
+  }
+ }
+ else{
+  const path=library[Number(number)-1];
+  if(!path)return problem(-4);
+  if(!path.startsWith("https://")){
+   captions(path).catch(()=>{});
+   // The original 1930 sound edition includes synchronized English dialogue.
+   if(number!=="06")return stream(path);
+   film.crossOrigin="anonymous";
+   mix(film);
+   film.src="https://upload.wikimedia.org/wikipedia/commons/"+path;
+  }else{
+   film.src=path;
+  }
+ }
+ film.addEventListener("loadedmetadata",()=>{film.currentTime=time;run()},{once:true});
+ run();
+}
+port.addEventListener("message",({data})=>{
+ const [cmd,id,sec,play,volume,force,hz]=data.split(" ");
+ if(cmd==="V"){levels(id,sec);return}
+ if(cmd==="T"&&hasCaptions){showCaptions=!showCaptions;film.textTracks[0].mode=showCaptions?"showing":"disabled";report();return}
+ if(cmd!=="S"||!/^print:(0[1-9]|1[0-2])$/.test(id)||failed)return;
+ time=Number(sec);playing=play==="1";levels(volume,hz);
+ if(!active){active=id;load().catch(()=>problem());return}
+ if(film.readyState && (force==="1" || (!waiting && Math.abs(film.currentTime-time)>1.7 && performance.now()-correction>4500))){
+  film.currentTime=time;correction=performance.now();
+ }
+ if(playing===film.paused&&!film.ended)run();
+});
+</script>
