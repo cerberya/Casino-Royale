@@ -4,6 +4,30 @@ A first-person casino set in Las Vegas in 1966. Play solo or join a Party with u
 
 **[Download the latest Windows x64 build](https://github.com/cerberya/Casino-Royale/releases/latest/download/Casino-Royale-Windows-x64.zip)** · [Release notes and checksums](https://github.com/cerberya/Casino-Royale/releases/latest)
 
+[![Casino floor with a red carpet between the gaming tables](docs/screenshots/casino-floor.png)](docs/screenshots/casino-floor.png)
+
+| Blackjack | Roulette |
+| :---: | :---: |
+| [![A hand of blackjack facing the dealer](docs/screenshots/blackjack.png)](docs/screenshots/blackjack.png) | [![Roulette wheel and betting layout](docs/screenshots/roulette.png)](docs/screenshots/roulette.png) |
+| **Billiards in the Green Room** | **PELIDES rooftop** |
+| [![Pool table beside the bar overlooking the city](docs/screenshots/billiards.png)](docs/screenshots/billiards.png) | [![Rooftop fire pit beneath the night sky](docs/screenshots/rooftop.png)](docs/screenshots/rooftop.png) |
+
+## System requirements
+
+The Windows build runs on **64-bit Windows (x86-64)** and uses Godot’s Forward+ renderer. Use a current graphics driver with Vulkan support. The game starts in a 1280 × 720 window and uses a keyboard and mouse.
+
+Allow **3 GB of free space** for the download and extraction together. The ZIP is about 1.2 GB, and the extracted game with both films takes about 1.34 GB.
+
+These hardware targets are estimates. Minimum specifications and frame rates have not been benchmarked.
+
+| Component | Suggested for 720p | Recommended for 1080p |
+| --- | --- | --- |
+| Windows | Windows 10 x64 | Windows 11 x64 |
+| Processor | Intel Core i5-8400 or AMD Ryzen 5 2600 | Intel Core i5-12400 or AMD Ryzen 5 5600 |
+| Memory | 8 GB RAM | 16 GB RAM |
+| Graphics | GeForce GTX 1650 or Radeon RX 570 | GeForce RTX 3060 or Radeon RX 6600 XT |
+| Video memory | 4 GB | 8 GB or more |
+
 ## Getting started
 
 Anyone can download the game or [Godot source ZIP](https://github.com/cerberya/Casino-Royale/archive/refs/heads/main.zip) without signing in.
